@@ -20,18 +20,28 @@ ENTRY = (
 
 OUTPUT_PATH = Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
 
+MAX_CHARS = 199
+
+
+def validate_entry(line: str) -> str:
+    """Enforce the bounty contract: one non-empty line, at most
+    MAX_CHARS characters. The entry text itself is never altered."""
+    text = line.strip()
+    if not text:
+        raise ValueError("entry must not be empty or only whitespace")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"entry is {len(text)} characters, must be 1-{MAX_CHARS}")
+    return text
+
 
 def main() -> None:
-    if not (1 <= len(ENTRY) <= 199):
-        raise ValueError(f"entry is {len(ENTRY)} characters, must be 1-199")
-    if "\n" in ENTRY or "\r" in ENTRY:
-        raise ValueError("entry must be a single line")
-    if not ENTRY.strip():
-        raise ValueError("entry must not be only whitespace")
+    entry = validate_entry(ENTRY)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     # Write with explicit bytes so the file is exactly the entry text,
     # no trailing newline, UTF-8, mode 0644 under umask 022.
-    OUTPUT_PATH.write_bytes(ENTRY.encode("utf-8"))
+    OUTPUT_PATH.write_bytes(entry.encode("utf-8"))
     os.chmod(OUTPUT_PATH, 0o644)
 
 
